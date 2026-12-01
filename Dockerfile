@@ -9,7 +9,7 @@ COPY . .
 RUN pnpm build
 
 # nginx oficial sem root (usuário nginx, porta 8080). Só arquivos estáticos: nada de Node em produção.
-FROM nginxinc/nginx-unprivileged:1.31.5-alpine@sha256:19c132c9ab02d3b783f478743dafc7a7f42e27aa7d2bdcbec1bb1128ca8f2a07
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY docker/security-headers-public.conf /etc/nginx/snippets/security-headers-public.conf
