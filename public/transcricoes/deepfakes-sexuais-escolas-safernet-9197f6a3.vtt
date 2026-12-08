@@ -1,0 +1,178 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.360
+<v Samurai>Imagina a cena: uma menina de catorze anos chega na aula e percebe grupinhos rindo no corredor, olhando pra tela do celular e apontando na direção dela.
+
+00:00:09.660 --> 00:00:12.740
+<v Sara>Pera... ela não fazia ideia do que tava acontecendo?
+
+00:00:13.220 --> 00:00:26.500
+<v Samurai>Nenhuma. Uma foto comum do perfil dela, de uniforme, foi jogada num robô de inteligência artificial. Em trinta segundos, geraram uma montagem hiper-realista do corpo dela sem roupa, espalhada no grupo da turma.
+
+00:00:26.660 --> 00:00:31.100
+<v Sara>Meu Deus... que pesadelo. Isso aconteceu de verdade?
+
+00:00:31.540 --> 00:00:47.860
+<v Samurai>Aconteceu. E não foi um caso isolado. Até o final desta conversa, você vai entender como funciona essa engrenagem de deepfakes nas escolas, por que tantos garotos achavam que isso não dava em nada e qual ferramenta gratuita consegue barrar a circulação dessas fotos na internet.
+
+00:00:48.540 --> 00:00:51.600
+<v Samurai>Eu sou o Samurai, e este é o CyberJustiça.
+
+00:00:51.780 --> 00:00:58.600
+<v Sara>Samurai, de onde saíram essas informações? É uma investigação policial ou levantamento de entidades?
+
+00:00:58.800 --> 00:01:14.780
+<v Samurai>Os dados vêm de um relatório nacional inédito da SaferNet Brasil, com apoio do fundo SafeOnline e da Tech Coalition. O título do estudo diz tudo: 'Rostos fabricados, danos reais: um panorama dos deepfakes sexuais entre jovens brasileiros'.
+
+00:01:15.040 --> 00:01:17.680
+<v Sara>E qual foi o tamanho desse estrago mapeado?
+
+00:01:17.980 --> 00:01:32.400
+<v Samurai>Eles mapearam dezessete episódios graves em escolas públicas e particulares, entre agosto de dois mil e vinte e cinco e fevereiro de dois mil e vinte e seis. Onze estados brasileiros: de São Paulo ao Pará, passando por Pernambuco, Rio de Janeiro e Bahia.
+
+00:01:32.580 --> 00:01:33.940
+<v Sara>Quantas vítimas ao todo?
+
+00:01:35.540 --> 00:01:44.840
+<v Samurai>Duzentas e vinte e duas vítimas identificadas. E olha este dado, Sara: cem por cento do gênero feminino. Alunas de doze a dezessete anos e também professoras.
+
+00:01:46.300 --> 00:01:49.940
+<v Sara>Cem por cento meninas e educadoras... E quem eram os autores?
+
+00:01:50.960 --> 00:02:02.120
+<v Samurai>Sessenta e um agressores identificados. Todos do gênero masculino, na mesma faixa de idade das alunas: de doze a dezessete anos. Colegas de sala, garotos que sentavam na carteira ao lado.
+
+00:02:02.380 --> 00:02:10.960
+<v Sara>Samurai, já que estamos falando de proteção imediata, se uma família descobre que a filha foi alvo disso hoje, qual é a primeira regra de segurança?
+
+00:02:11.480 --> 00:02:25.440
+<v Samurai>A regra de ouro é: nunca apague tudo no desespero e nunca repasse o arquivo pra mostrar pra ninguém. Registre as provas. Tire print com data, horário e perfil visíveis, copie o link completo da página ou canal.
+
+00:02:25.760 --> 00:02:32.600
+<v Sara>Perfeito. Mas como é que esses garotos conseguiam fazer essas imagens? Eles precisavam entender muito de computação?
+
+00:02:32.920 --> 00:02:45.780
+<v Samurai>Quase nada, Sara. E esse é o ponto mais assustador dessa indústria. Não precisa ser hacker. A matéria-prima é uma foto inocente: foto de festa de quinze anos, passeio da escola ou perfil de rede social.
+
+00:02:46.080 --> 00:02:48.420
+<v Sara>A garota tá de roupa normal, do dia a dia...
+
+00:02:48.420 --> 00:03:04.280
+<v Samurai>Completamente vestida. O agressor pega essa imagem e joga num aplicativo de nudificação ou num robô no Telegram. Na pesquisa com seiscentos e setenta e nove jovens, quarenta e dois vírgula seis por cento apontaram robôs do Telegram como o caminho mais usado.
+
+00:03:04.500 --> 00:03:06.480
+<v Sara>E essas ferramentas cobram por isso?
+
+00:03:06.780 --> 00:03:17.180
+<v Samurai>Operam no modelo grátis pra testar. Te dão um ou dois testes de graça e depois cobram recargas via Pix, Telegram Stars ou criptomoedas pra dificultar o rastreamento financeiro.
+
+00:03:17.180 --> 00:03:20.620
+<v Sara>Tem cobrança em Pix pra gerar pornografia de menores?!
+
+00:03:21.040 --> 00:03:34.720
+<v Samurai>Tem. E em alguns lugares os próprios estudantes começaram a revender pacotes com as fotos das alunas. No Ceará, a apuração apontou montagens de ao menos cinco estudantes sendo vendidas por até cento e cinquenta reais entre os alunos.
+
+00:03:34.900 --> 00:03:38.840
+<v Sara>Eles transformaram o assédio contra as próprias colegas em negócio...
+
+00:03:39.120 --> 00:03:54.780
+<v Samurai>Um negócio criminoso. Pra você ter ideia do ritmo disso no mundo digital, um único robô monitorado acumulava mais de quinhentas e dez mil imagens associadas ao termo girl até março de dois mil e vinte e seis. Era mais de uma imagem gerada por minuto.
+
+00:03:55.000 --> 00:04:02.520
+<v Sara>É uma escala industrial. Mas me diz uma coisa: esses meninos tinham noção da gravidade ou achavam que era só zoação?
+
+00:04:03.320 --> 00:04:18.220
+<v Samurai>A enquete da SaferNet mostrou um abismo absurdo entre a percepção de meninos e meninas. Cerca de um em cada oito meninos cisgênero ouvidos... doze vírgula quatro por cento... admitiu abertamente já ter criado deepfake sexual.
+
+00:04:18.520 --> 00:04:21.320
+<v Sara>Um em cada oito?! E entre as meninas?
+
+00:04:21.720 --> 00:04:44.040
+<v Samurai>Zero. Nenhuma das noventa e uma meninas ouvidas disse ter criado nada parecido. Agora, olha a percepção jurídica: oitenta e seis vírgula oito por cento das garotas sabem com certeza que isso é crime. Entre os meninos, só sessenta e um vírgula nove por cento tinham essa certeza. E quase dez por cento deles disseram com convicção que não é crime.
+
+00:04:44.040 --> 00:04:49.440
+<v Sara>Enquanto pra aluna que é exposta... o impacto psicológico deve ser devastador.
+
+00:04:49.680 --> 00:05:01.960
+<v Samurai>É o que especialistas chamam de morte social. A vítima entra na escola e sente que perdeu o controle sobre a própria imagem e intimidade. Muitas entram em depressão profunda e não conseguem mais pisar na sala de aula.
+
+00:05:02.160 --> 00:05:07.540
+<v Sara>E as escolas, Samurai? Os professores e diretores sabiam intervir quando o caso estourava?
+
+00:05:07.820 --> 00:05:21.240
+<v Samurai>A resposta dos alunos foi taxativa: oitenta vírgula quatro por cento dos estudantes afirmaram que as instituições não estão preparadas pra lidar com o problema. Quase quarenta por cento tinham medo de a direção culpar a própria vítima.
+
+00:05:21.400 --> 00:05:23.740
+<v Sara>Mas a lei brasileira não pune isso com rigor?
+
+00:05:24.820 --> 00:05:31.140
+<v Samurai>Pune, e a resposta legal mudou com muita força recentemente. É o que a gente precisa deixar cristalino pra quem tá nos ouvindo.
+
+00:05:31.140 --> 00:05:50.400
+<v Samurai>A Lei quinze mil quatrocentos e oitenta e sete, sancionada em agosto de dois mil e vinte e seis, alterou o artigo duzentos e quarenta e um traço C do Estatuto da Criança e do Adolescente, o E-C-A. Ela criminalizou expressamente a simulação de ato sexual ou nudez de menor feita por montagem ou inteligência artificial.
+
+00:05:50.700 --> 00:05:52.020
+<v Sara>E qual é a punição agora?
+
+00:05:52.440 --> 00:06:04.760
+<v Samurai>Pena de três a cinco anos de reclusão e multa. E a lei fez uma correção fundamental: tirou a palavra 'pornografia' e passou a classificar como 'violência sexual contra criança ou adolescente'.
+
+00:06:04.900 --> 00:06:13.700
+<v Sara>Então acabou a desculpa de que 'era só brincadeira'. É crime com pena alta de cadeia ou medida socioeducativa pro adolescente.
+
+00:06:13.900 --> 00:06:29.820
+<v Samurai>Sem dúvida. As Polícias Civis em estados como São Paulo, Rio, Minas Gerais, Ceará e Pará instauraram inquéritos. Os casos seguem em andamento e os responsáveis respondem na Justiça. E tem mais uma ferramenta jurídica essencial que entrou em vigor.
+
+00:06:30.100 --> 00:06:30.400
+<v Sara>Qual?
+
+00:06:30.880 --> 00:06:46.160
+<v Samurai>O Decreto doze mil novecentos e setenta e seis, que obriga redes sociais e plataformas a retirarem conteúdos íntimos não autorizados em até duas horas após a notificação da vítima, sob fiscalização da Autoridade Nacional de Proteção de Dados, a A-N-P-D.
+
+00:06:47.300 --> 00:06:51.300
+<v Sara>Duas horas! Isso ajuda a estancar a sangria muito rápido.
+
+00:06:51.600 --> 00:06:57.860
+<v Samurai>Exatamente. Mas lembra da ferramenta que eu prometi no início, que bloqueia o arquivo antes mesmo de ele se espalhar?
+
+00:06:58.120 --> 00:07:00.740
+<v Sara>Lembro! Como é que isso funciona na prática?
+
+00:07:01.140 --> 00:07:13.760
+<v Samurai>Chama Take It Down, voltado pra menores de dezoito anos. E pro público adulto, existe o Stop-N-C-I-I ponto org. Você cadastra a imagem sem precisar enviar a foto pra ninguém ver.
+
+00:07:13.920 --> 00:07:17.140
+<v Sara>Pera... como assim cadastra sem mandar a foto?
+
+00:07:17.380 --> 00:07:34.000
+<v Samurai>O sistema gera uma espécie de impressão digital matemática do arquivo, que os técnicos chamam de hash. Essa sequência numérica é repassada pras redes sociais participantes. Se alguém tentar fazer upload daquele mesmo arquivo no aplicativo, a plataforma bloqueia o envio automaticamente.
+
+00:07:34.200 --> 00:07:37.680
+<v Sara>Que alívio. Isso corta a recirculação pela raiz.
+
+00:07:37.900 --> 00:07:51.380
+<v Samurai>Corta. Então vamos recapitular o checklist pra você aí que tá ouvindo ou tem filhos em idade escolar: primeiro, não apague as provas no impulso; guarde prints com datas, perfis e o link da postagem.
+
+00:07:51.580 --> 00:07:58.940
+<v Sara>Segundo passo: notificar a plataforma exigindo remoção em até duas horas, citando o Decreto doze mil novecentos e setenta e seis.
+
+00:08:01.220 --> 00:08:16.960
+<v Samurai>Terceiro: cadastre o arquivo no Take It Down ou no Stop-N-C-I-I ponto org pra evitar reenvios. Quarto: denuncie na SaferNet em denuncie ponto org ponto bê-érre e acione o Canal de Ajuda no canaldeajuda ponto org ponto bê-érre.
+
+00:08:17.860 --> 00:08:26.280
+<v Sara>E no mundo físico, registrar Boletim de Ocorrência na Polícia Civil, procurar o Conselho Tutelar e notificar a escola por escrito.
+
+00:08:26.600 --> 00:08:37.660
+<v Samurai>Perfeito, Sara. E se precisar de amparo jurídico sem poder pagar advogado, procure a Defensoria Pública do seu estado. Quem sofre esse tipo de agressão não pode ficar isolada.
+
+00:08:37.660 --> 00:08:41.220
+<v Sara>A vítima não tem culpa de nada. Nenhuma culpa.
+
+00:08:41.520 --> 00:08:59.000
+<v Samurai>Nenhuma. Aquela aluna de catorze anos que a gente imaginou no início não fez nada de errado. Errado é o crime covarde de usar tecnologia pra violentar a intimidade de uma colega. O passo a passo completo pra agir tá em cyberjus ponto org, na página Fui vítima.
+
+00:08:59.120 --> 00:09:06.540
+<v Sara>Manda este episódio pra pais, mães, professores e pra qualquer pessoa que conviva com adolescentes em ambiente escolar.
+
+00:09:06.540 --> 00:09:19.700
+<v Samurai>A informação certa impede que a violência continue em silêncio. E se você quiser apoiar o CyberJustiça a continuar com este trabalho, acessa cyberjus ponto org barra apoie. Até o próximo episódio.
