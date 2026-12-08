@@ -299,6 +299,56 @@ def aplicar_revisao(roteiro, problemas):
     return roteiro, aplicadas
 
 
+# ---------- limites da página ----------
+
+# Os mesmos limites de src/content.config.ts. O modelo ignora o "10 a 90 caracteres" do esquema de vez em quando: em
+# 06/12/2026 o título dos deepfakes saiu com 97, o aviso passou despercebido e a publicação de 08/12 falhou depois de
+# o áudio já estar pago. Título e resumo não são falados, então dá para encurtar aqui sem mexer no áudio.
+LIMITES_PAGINA = {"titulo": 90, "resumo": 155}
+ENCURTAR = """Reescreva o {campo} do episódio do podcast CyberJustiça com no máximo {limite} caracteres (o atual tem
+{atual}). Mantenha o sentido, os fatos e o estilo (frase normal de site, não Title Case, sem clickbait). Devolva só o
+texto novo, completo, sem cortar no meio da frase."""
+LIGACOES = {"a", "o", "as", "os", "e", "de", "da", "do", "das", "dos", "em", "na", "no", "nas", "nos", "com", "por",
+            "para", "que", "contra", "sobre", "um", "uma", "ao", "à"}
+
+
+def cortar(texto, limite):
+    """Último recurso: corta na palavra e tira pontuação e palavra de ligação soltas no fim."""
+    palavras_ = texto[:limite + 1].split()
+    if len(texto) > limite:
+        palavras_ = palavras_[:-1] if len(" ".join(palavras_)) > limite else palavras_
+    while palavras_ and palavras_[-1].lower().strip(",;:–-") in LIGACOES:
+        palavras_.pop()
+    return " ".join(palavras_).rstrip(",;:–- ")
+
+
+def ajustar_pagina(roteiro):
+    """Encurta título e resumo acima do limite do site antes do áudio; devolve o que mudou, para o aviso."""
+    mudou = []
+    for campo, limite in LIMITES_PAGINA.items():
+        atual = (roteiro.get(campo) or "").strip()
+        if len(atual) <= limite:
+            continue
+        novo = ""
+        for _ in range(2):
+            try:
+                r = llm(atual, tarefa="ajuste", temperatura=0.3, esquema={"type": "object", "properties": {"texto": {"type": "string"}},
+                        "required": ["texto"]}, instrucao=ENCURTAR.format(campo=campo, limite=limite - 5, atual=len(atual)))
+                candidato = sem_prefixo(r["texto"]).strip()
+            except (Exception, SystemExit) as e:  # provedores ocupados não derrubam o roteiro: o corte resolve
+                log(f"encurtar {campo}: {e}")
+                break
+            if 10 <= len(candidato) <= limite:
+                novo = candidato
+                break
+            log(f"encurtar {campo}: veio com {len(candidato)} caracteres; de novo")
+        novo = novo or cortar(atual, limite)
+        roteiro[campo] = novo
+        mudou.append(f"{campo} encurtado de {len(atual)} para {len(novo)} caracteres: {novo}")
+        log(mudou[-1])
+    return mudou
+
+
 # ---------- conferências do código (sem modelo) ----------
 
 TAG = re.compile(r"\[[^\]]+\]")
@@ -438,6 +488,7 @@ def main():
                   instrucao=REVISAR + "\n\n" + PROTOCOLO, esquema=ESQUEMA_REVISAO, temperatura=0.1)
     final, aplicadas = aplicar_revisao(roteiro, revisao["problemas"])
     final["tema"] = pauta["tema"] if pauta["tema"] in TEMAS else "fraudes"
+    encurtados = ajustar_pagina(final)
     gravar(pasta / "revisao.json", aplicadas)
     gravar(pasta / "roteiro.json", final)
     # Para o resumo no Telegram: qual modelo fez cada etapa e o que continua fora das regras depois da revisão
@@ -445,6 +496,7 @@ def main():
     total = palavras(final)
     avisos = [f"tamanho fora da meta: {total} palavras (meta {FAIXA[0]} a {FAIXA[1]})"] if not FAIXA[0] <= total <= FAIXA[1] else []
     avisos += [f"{'roteiro' if i < 0 else f'fala {i + 1}'}: {p}" for i, p in conferir(final)]
+    avisos += [f"página: {m}" for m in encurtados]
     avisos += [f"página: {p} (corrija no roteiro.json antes de publicar)" for p in problemas_pagina(final)]
     gravar(pasta / "modelos.json", {"etapas": [{"tarefa": t, "provedor": p, "modelo": m} for t, p, m in USADOS], "avisos": avisos})
 
