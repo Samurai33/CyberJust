@@ -44,12 +44,12 @@ atual = {"nome": None, "desde": None, "alvo": None}  # o que está rodando, para
 # vermelho 16478047.
 ABAS = {"pautas": ("🗞️ Pautas", 16766590), "producao": ("🎙️ Produção", 13338331),
         "publicacao": ("🚀 Publicação", 9367192), "sistema": ("⚙️ Sistema", 7322096)}
-ABA_DA_ACAO = {"sugerir": "pautas", "produzir": "producao", "audio": "producao", "refazer": "producao",
+ABA_DA_ACAO = {"sugerir": "pautas", "produzir": "producao", "audio": "producao", "entregar": "producao", "refazer": "producao",
                "publicar": "publicacao", "descartar": "producao"}
 TOPICOS = DADOS / "topicos.json"
 topicos_trava = threading.Lock()
 sem_topicos_ate = [0.0]  # Threaded Mode desligado: não tenta criar aba de novo por 10 min
-NOMES = {"sugerir": "buscando pautas", "produzir": "escrevendo o roteiro", "audio": "gerando o áudio",
+NOMES = {"sugerir": "buscando pautas", "produzir": "escrevendo o roteiro", "audio": "gerando o áudio", "entregar": "reenviando o áudio",
          "refazer": "refazendo uma fala", "publicar": "publicando", "descartar": "descartando"}
 
 
@@ -64,13 +64,32 @@ class ErroTelegram(Exception):
     pass
 
 
+def chamar_tg(metodo, req, timeout, tentativas=4):
+    """Faz o pedido ao Telegram e tenta de novo em falha de rede (reset, DNS, tempo esgotado) e em 429/5xx.
+    Em 07/12/2026 o áudio do episódio dos deepfakes ficou pronto (créditos gastos), mas um "Connection reset by peer"
+    no sendAudio derrubou a etapa sem nova tentativa, e a mensagem do controle de qualidade nunca chegou."""
+    for tentativa in range(tentativas):
+        try:
+            return json.loads(urllib.request.urlopen(req, timeout=timeout).read())["result"]
+        except urllib.error.HTTPError as e:  # o motivo vem no corpo ("message thread not found" etc.)
+            corpo = e.read().decode(errors="replace")[:300]
+            if e.code not in (429, 500, 502, 503, 504) or tentativa == tentativas - 1:
+                raise ErroTelegram(f"{metodo}: {e.code} {corpo}") from None
+            erro = f"{e.code} {corpo}"
+        except (urllib.error.URLError, OSError) as e:  # URLError, ConnectionResetError, TimeoutError
+            if tentativa == tentativas - 1:
+                raise
+            erro = repr(e)
+        espera = 5 * 3 ** tentativa  # 5, 15, 45 s
+        log(f"{metodo}: {erro}; nova tentativa em {espera} s")
+        time.sleep(espera)
+
+
 def tg(metodo, **campos):
     dados = urllib.parse.urlencode({k: json.dumps(v) if isinstance(v, (dict, list)) else v for k, v in campos.items()}).encode()
-    try:
-        r = urllib.request.urlopen(f"https://api.telegram.org/bot{TOKEN}/{metodo}", data=dados, timeout=70)
-    except urllib.error.HTTPError as e:  # o motivo vem no corpo ("message thread not found" etc.)
-        raise ErroTelegram(f"{metodo}: {e.code} {e.read().decode(errors='replace')[:300]}") from None
-    return json.loads(r.read())["result"]
+    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{metodo}", data=dados)
+    # getUpdates já é repetido pelo laço principal; repetir aqui só atrasaria.
+    return chamar_tg(metodo, req, 70, tentativas=1 if metodo == "getUpdates" else 4)
 
 
 def tg_arquivo(metodo, campo, caminho, **campos):
@@ -84,10 +103,7 @@ def tg_arquivo(metodo, campo, caminho, **campos):
               f"Content-Type: application/octet-stream\r\n\r\n").encode() + Path(caminho).read_bytes() + f"\r\n--{limite}--\r\n".encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{metodo}", data=corpo,
                                  headers={"Content-Type": f"multipart/form-data; boundary={limite}"})
-    try:
-        return json.loads(urllib.request.urlopen(req, timeout=300).read())["result"]
-    except urllib.error.HTTPError as e:
-        raise ErroTelegram(f"{metodo}: {e.code} {e.read().decode(errors='replace')[:300]}") from None
+    return chamar_tg(metodo, req, 300)
 
 
 def topico(aba, recriar=False):
@@ -234,13 +250,26 @@ def gerar_audio(nome):
     if not ok:
         return msg(f"⚠️ Áudio falhou (os blocos já gerados ficam salvos):\n<pre>{esc(erro[-800:])}</pre>",
                    [[{"text": "🔁 Tentar de novo", "callback_data": f"audio|{chave(nome)}"}]], aba="producao")
-    custo = json.loads(saida)
+    gravar(pasta / "custo-audio.json", json.loads(saida))  # o reenvio mostra o custo sem gerar de novo
     ok, _, erro = etapa("pipeline.legenda", str(pasta))
     if not ok:
         return msg(f"⚠️ Legenda falhou:\n<pre>{esc(erro[-800:])}</pre>", aba="producao")
+    entregar(nome)
+
+
+def entregar(nome):
+    """Manda o áudio pronto e o controle de qualidade. Não gera nada: pode ser repetido sem gastar créditos."""
+    pasta = TRABALHO / nome
+    custo = ler(pasta / "custo-audio.json") if (pasta / "custo-audio.json").exists() else None
     qa, caps = ler(pasta / "qa.json"), ler(pasta / "capitulos.json")
     r = ler(pasta / "roteiro.json")
-    enviar_arquivo("sendAudio", "audio", pasta / "episodio.m4a", "producao", title=r["titulo"][:60], performer="CyberJustiça")
+    try:
+        enviar_arquivo("sendAudio", "audio", pasta / "episodio.m4a", "producao", title=r["titulo"][:60], performer="CyberJustiça")
+        falha_envio = ""
+    except Exception as e:  # o áudio já está pago e salvo: a falha do envio não pode esconder o controle de qualidade
+        log("sendAudio falhou:", repr(e))
+        falha_envio = (f"\n\n⚠️ O áudio ficou pronto, mas não chegou aqui ({esc(repr(e))[:200]}). "
+                       "Ouça no Estúdio ou use o botão Reenviar áudio (não gasta créditos).")
     capitulos = "\n".join(f"{c['inicio']} {esc(c['titulo'])}" for c in caps)
     selo = "✅" if qa["aprovado"] else "❌"
     fora = qa.get("fora_do_tom", [])
@@ -251,8 +280,10 @@ def gerar_audio(nome):
     msg(f"{selo} <b>Controle de qualidade</b>\nduração {int(qa['duracao_s'] // 60)}:{int(qa['duracao_s'] % 60):02d} · "
         f"{qa['lufs']} LUFS · pico {qa['pico_dbtp']} dBTP · faststart {'ok' if qa['faststart'] else 'FALHOU'} · "
         f"alinhamento {qa['cobertura_alinhamento']:.0%}\n\n<b>Capítulos</b>\n{capitulos}\n\n"
-        f"💳 {custo['custo']} créditos usados; saldo {custo['saldo']}.{aviso}",
-        [[{"text": f"🔁 Refazer fala de {int(f['inicio'] // 60)}:{int(f['inicio'] % 60):02d} (~{custo_fala(r, f['fala'])} créditos)",
+        + (f"💳 {custo['custo']} créditos usados; saldo {custo['saldo']}." if custo else "💳 Créditos já contados na geração.")
+        + aviso + falha_envio,
+        ([[{"text": "📤 Reenviar áudio (sem gastar créditos)", "callback_data": f"entregar|{chave(nome)}"}]] if falha_envio else [])
+        + [[{"text": f"🔁 Refazer fala de {int(f['inicio'] // 60)}:{int(f['inicio'] % 60):02d} (~{custo_fala(r, f['fala'])} créditos)",
            "callback_data": f"refazer|{chave(nome)}|{f['fala']}"}] for f in fora]
         + ([[{"text": "🚀 Publicar no site", "callback_data": f"publicar|{chave(nome)}"}]] if qa["aprovado"] else [])
         + [[{"text": "🗑️ Descartar", "callback_data": f"descartar|{chave(nome)}"}]], aba="producao")
@@ -337,6 +368,7 @@ def descartar(nome):
 
 ACOES = {"produzir": lambda a, n: produzir(a, int(n)),
          "audio": lambda c: gerar_audio(pasta_da_chave(c)),
+         "entregar": lambda c: entregar(pasta_da_chave(c)),
          "refazer": lambda c, n: refazer(pasta_da_chave(c), n),
          "publicar": lambda c: publicar(pasta_da_chave(c)),
          "descartar": lambda c: descartar(pasta_da_chave(c))}
