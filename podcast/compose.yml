@@ -9,7 +9,8 @@ services:
     restart: unless-stopped
     # painel.env: ACCESS_AUD (AUD do app "CyberJustiça Painel (/dash)") e PAINEL_EMAILS (quem pode entrar).
     # audio.env: AUDIO_ENVIO (o segredo ENVIO do Worker worker/audio; o episódio publicado manda o áudio para o R2).
-    env_file: [gemini.env, nvidia.env, cloudflare.env, elevenlabs.env, telegram.env, vozes.env, painel.env, audio.env]
+    # pcvoz.env: VOZ_PC_URL e VOZ_PC_TOKEN do servidor de voz do PC (voz-pc/), alcançado pelo Tailscale da VM.
+    env_file: [gemini.env, nvidia.env, cloudflare.env, elevenlabs.env, telegram.env, vozes.env, painel.env, audio.env, pcvoz.env]
     environment:
       DADOS: /dados
       REPO: /dados/repo
@@ -17,6 +18,7 @@ services:
       PAINEL_PORTA: "8090"
       ACCESS_EQUIPE: n3xusdev
       PAINEL_BASE: /dash-ac0584219dc1/estudio
+      MOTOR_TTS: pc                 # 14/12/2026: OmniVoice no PC (a conta ElevenLabs saiu do Creator e perdeu os clones)
       MODELO_TTS: eleven_v4         # aprovado no episódio 14 (v3 custava ~3,7x mais)
       ESTABILIDADE_TTS: "0.35"       # mais expressivo que o padrão 0,5; o tom é vigiado pelo tom.py
       GIT_AUTHOR_NAME: CyberJust pipeline
