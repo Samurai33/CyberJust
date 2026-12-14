@@ -4,8 +4,12 @@ Uso:
   python -m pipeline.audio <pasta>           ensaio: confere vozes e saldo e mostra o custo (grátis)
   python -m pipeline.audio <pasta> --gerar   gera de verdade (GASTA CRÉDITOS)
 
-Ambiente: ELEVENLABS_API_KEY, VOZ_SAMURAI, VOZ_COAPRESENTADORA, MODELO_TTS (padrão eleven_v3, validado no piloto).
-Saída em <pasta>: blocos/NN.mp3 (cada bloco salvo assim que chega e reaproveitado se o texto não mudou) e episodio.m4a.
+Ambiente: MOTOR_TTS ("elevenlabs", o padrão, ou "pc").
+  elevenlabs: ELEVENLABS_API_KEY, VOZ_SAMURAI, VOZ_COAPRESENTADORA, MODELO_TTS (padrão eleven_v3, validado no piloto).
+  pc: VOZ_PC_URL e VOZ_PC_TOKEN. OmniVoice na GPU do PC do dono, pelo Tailscale (podcast/voz-pc/). Sem custo; só gera
+      com o PC ligado. Adotado em 14/12/2026, quando a conta da ElevenLabs saiu do Creator e perdeu os clones.
+Saída em <pasta>: blocos/NN.mp3 (ElevenLabs) ou blocos/fala-NNN.wav (PC), cada um salvo assim que chega e reaproveitado
+se o texto não mudou, e episodio.m4a.
 """
 import json
 import os
@@ -25,7 +29,9 @@ LIMITE_BLOCO = 1900  # a doc do Text to Dialogue pede no máximo 2.000 caractere
 MODELO = os.environ.get("MODELO_TTS", "eleven_v3")
 # No Text to Dialogue a estabilidade é a única configuração de voz lida: menor = mais expressivo (0 pode alucinar).
 ESTABILIDADE = float(os.environ.get("ESTABILIDADE_TTS", "0.5"))
-VOZES = {"samurai": os.environ["VOZ_SAMURAI"], "coapresentadora": os.environ["VOZ_COAPRESENTADORA"]}
+VOZES = {"samurai": os.environ.get("VOZ_SAMURAI", ""), "coapresentadora": os.environ.get("VOZ_COAPRESENTADORA", "")}
+MOTOR = os.environ.get("MOTOR_TTS", "elevenlabs")
+PAUSA_PC = 0.35  # silêncio entre as falas geradas no PC (o Text to Dialogue já devolvia as pausas no bloco)
 
 
 def api(caminho, corpo=None):
@@ -64,6 +70,58 @@ def texto_seguro(fala):
 def saldo():
     a = json.loads(api("user/subscription")[0])
     return a["character_limit"] - a["character_count"], a["character_limit"]
+
+
+def pc(caminho, corpo=None, timeout=300):
+    """Servidor de voz do PC (podcast/voz-pc/servidor.py). PC desligado = erro claro, para o dono ligar e tentar de novo."""
+    req = urllib.request.Request(
+        f"{os.environ['VOZ_PC_URL'].rstrip('/')}/{caminho}",
+        data=json.dumps(corpo).encode() if corpo is not None else None,
+        headers={"Authorization": f"Bearer {os.environ['VOZ_PC_TOKEN']}", "Content-Type": "application/json"},
+        method="POST" if corpo is not None else "GET",
+    )
+    try:
+        return urllib.request.urlopen(req, timeout=timeout).read()
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"PC {e.code} em /{caminho}: {e.read()[:300].decode(errors='replace')}")
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        raise SystemExit(f"O PC não respondeu ({getattr(e, 'reason', e)}). Ligue o PC (o servidor de voz sobe sozinho "
+                         "no login) e toque em Tentar de novo.")
+
+
+def status_pc():
+    s = json.loads(pc("saude", timeout=15))
+    return f"PC ligado ({s['gpu']}, modelo {'na placa' if s['carregado'] else 'carrega no 1º pedido'})"
+
+
+def gerar_pc(pasta, roteiro, gerar):
+    """Gera fala por fala no PC. Cada fala fica em blocos/fala-NNN.wav com a assinatura ao lado: rodar de novo só
+    gera o que falta ou mudou, então refazer uma fala é apagar a dela e rodar de novo."""
+    falas = roteiro["falas"]
+    log(f"pc: {status_pc()}; {len(falas)} falas, {sum(len(f['texto']) for f in falas)} caracteres; sem custo")
+    if not gerar:
+        log("ENSAIO: nada foi gerado. Use --gerar.")
+        return
+    d = pasta / "blocos"
+    d.mkdir(exist_ok=True)
+    pausa = d / "pausa-pc.wav"
+    if not pausa.exists():
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
+                        "-t", str(PAUSA_PC), "-c:a", "pcm_s16le", str(pausa)], check=True)
+    partes, novas = [], 0
+    for i, f in enumerate(falas):
+        p, marca = d / f"fala-{i:03d}.wav", d / f"fala-{i:03d}.json"
+        assinatura = {"motor": "pc", "quem": f["quem"], "texto": texto_seguro(f)}
+        if not (p.exists() and marca.exists() and json.loads(marca.read_text(encoding="utf-8")) == assinatura):
+            inicio = time.time()
+            p.write_bytes(pc("fala", {"texto": assinatura["texto"], "quem": f["quem"]}))
+            marca.write_text(json.dumps(assinatura, ensure_ascii=False), encoding="utf-8")
+            novas += 1
+            log(f"fala {i + 1}/{len(falas)} ok ({time.time() - inicio:.1f} s)")
+        partes += [p, pausa]
+    acabamento(partes[:-1], pasta / "episodio.m4a")
+    log(f"pronto: {pasta / 'episodio.m4a'}; {novas} falas geradas no PC, {len(falas) - novas} reaproveitadas")
+    print(json.dumps({"custo": 0, "saldo": None, "motor": "pc", "falas_novas": novas}))
 
 
 def blocos(falas, pasta=None):
@@ -223,6 +281,11 @@ def refazer_fala(pasta, n, gerar):
 
 
 def main():
+    if sys.argv[1] == "--saldo" and MOTOR == "pc":  # o /status do bot e o painel mostram se o PC está ligado
+        try:
+            return log(f"voz: {status_pc()}")
+        except SystemExit:
+            return log("voz: PC desligado (o áudio só sai com o PC ligado)")
     if sys.argv[1] == "--saldo":  # consulta grátis, usada pelo /status do bot
         livre, limite = saldo()
         pct = f"{100 * livre / limite:.1f}".replace(".", ",") if limite else "?"
@@ -230,7 +293,14 @@ def main():
     pasta = Path(sys.argv[1])
     gerar = "--gerar" in sys.argv
     if "--refazer-fala" in sys.argv:  # --refazer-fala N: troca só uma fala que saiu fora do tom
-        return refazer_fala(pasta, int(sys.argv[sys.argv.index("--refazer-fala") + 1]), gerar)
+        n = int(sys.argv[sys.argv.index("--refazer-fala") + 1])
+        if MOTOR == "pc":  # sem custo: apaga a fala e gera de novo (o OmniVoice sai diferente a cada geração)
+            for ext in ("wav", "json"):
+                (pasta / "blocos" / f"fala-{n:03d}.{ext}").unlink(missing_ok=True)
+            return gerar_pc(pasta, ler(pasta / "roteiro.json"), gerar)
+        return refazer_fala(pasta, n, gerar)
+    if MOTOR == "pc":
+        return gerar_pc(pasta, ler(pasta / "roteiro.json"), gerar)
     # --so-bloco N: gera só esse bloco, para comparar modelo, texto ou voz gastando pouco (não monta o episódio).
     so = int(sys.argv[sys.argv.index("--so-bloco") + 1]) if "--so-bloco" in sys.argv else None
     roteiro = ler(pasta / "roteiro.json")

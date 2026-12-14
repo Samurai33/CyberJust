@@ -38,6 +38,10 @@ CREDITO_POR_CARACTERE = 0.45
 # Fala avulsa (--refazer-fala) sai bem mais cara: no episódio 2 (14/10/2026), 8 falas custaram de 0,41 a 0,44 crédito
 # por caractere (63 créditos para 144 caracteres), e não os ~20 por fala que o botão prometia.
 CREDITO_FALA_AVULSA = 0.45
+# Desde 14/12/2026 o áudio sai do OmniVoice na GPU do PC do dono (MOTOR_TTS=pc, pipeline/audio.py): sem créditos.
+MOTOR_PC = os.environ.get("MOTOR_TTS") == "pc"
+if MOTOR_PC:
+    CREDITO_POR_CARACTERE = CREDITO_FALA_AVULSA = 0
 ocupado = threading.Lock()  # uma etapa pesada por vez
 atual = {"nome": None, "desde": None, "alvo": None}  # o que está rodando, para o /status, o painel e o aviso de ocupado
 # Cores aceitas pelo createForumTopic: azul 7322096, amarelo 16766590, violeta 13338331, verde 9367192, rosa 16749490,
@@ -238,14 +242,16 @@ def enviar_roteiro(pasta):
     msg(f"📝 <b>{esc(r['titulo'])}</b>\n{palavras} palavras (~{palavras / 160:.0f} min) · status {r['status']}{avisos}\n"
         f"🤖 {esc(modelos)}\n\n"
         f"<b>A revisão automática corrigiu:</b>\n{revisao}\n\n"
-        f"💳 Gerar o áudio custa cerca de <b>{int(chars * CREDITO_POR_CARACTERE):,}</b> créditos ({chars:,} caracteres).".replace(",", "."),
+        + (f"🖥️ O áudio sai no seu PC ({chars:,} caracteres, sem custo): o PC precisa estar ligado.".replace(",", ".") if MOTOR_PC else
+         f"💳 Gerar o áudio custa cerca de <b>{int(chars * CREDITO_POR_CARACTERE):,}</b> créditos ({chars:,} caracteres).".replace(",", ".")),
         [[{"text": "✅ Aprovar roteiro (gera o áudio)", "callback_data": f"audio|{chave(pasta.name)}"}],
          [{"text": "🗑️ Descartar", "callback_data": f"descartar|{chave(pasta.name)}"}]], aba="producao")
 
 
 def gerar_audio(nome):
     pasta = TRABALHO / nome
-    msg("🎧 Gerando o áudio na ElevenLabs… (gasta créditos; uns 2 minutos)", aba="producao")
+    msg("🎧 Gerando o áudio no PC… (sem custo; uns 3 minutos)" if MOTOR_PC else
+        "🎧 Gerando o áudio na ElevenLabs… (gasta créditos; uns 2 minutos)", aba="producao")
     ok, saida, erro = etapa("pipeline.audio", str(pasta), "--gerar")
     if not ok:
         return msg(f"⚠️ Áudio falhou (os blocos já gerados ficam salvos):\n<pre>{esc(erro[-800:])}</pre>",
@@ -280,10 +286,12 @@ def entregar(nome):
     msg(f"{selo} <b>Controle de qualidade</b>\nduração {int(qa['duracao_s'] // 60)}:{int(qa['duracao_s'] % 60):02d} · "
         f"{qa['lufs']} LUFS · pico {qa['pico_dbtp']} dBTP · faststart {'ok' if qa['faststart'] else 'FALHOU'} · "
         f"alinhamento {qa['cobertura_alinhamento']:.0%}\n\n<b>Capítulos</b>\n{capitulos}\n\n"
-        + (f"💳 {custo['custo']} créditos usados; saldo {custo['saldo']}." if custo else "💳 Créditos já contados na geração.")
+        + ("🖥️ Gerado no PC (OmniVoice), sem custo." if custo and custo.get("motor") == "pc" else
+           f"💳 {custo['custo']} créditos usados; saldo {custo['saldo']}." if custo else "💳 Créditos já contados na geração.")
         + aviso + falha_envio,
         ([[{"text": "📤 Reenviar áudio (sem gastar créditos)", "callback_data": f"entregar|{chave(nome)}"}]] if falha_envio else [])
-        + [[{"text": f"🔁 Refazer fala de {int(f['inicio'] // 60)}:{int(f['inicio'] % 60):02d} (~{custo_fala(r, f['fala'])} créditos)",
+        + [[{"text": f"🔁 Refazer fala de {int(f['inicio'] // 60)}:{int(f['inicio'] % 60):02d}"
+                     + ("" if MOTOR_PC else f" (~{custo_fala(r, f['fala'])} créditos)"),
            "callback_data": f"refazer|{chave(nome)}|{f['fala']}"}] for f in fora]
         + ([[{"text": "🚀 Publicar no site", "callback_data": f"publicar|{chave(nome)}"}]] if qa["aprovado"] else [])
         + [[{"text": "🗑️ Descartar", "callback_data": f"descartar|{chave(nome)}"}]], aba="producao")

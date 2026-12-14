@@ -12,7 +12,7 @@ pautas ──► roteiro ──► [aprovação] ──► áudio ──► lege
 |---|---|---|---|
 | Pautas | `pipeline.pautas` | 29 buscas no RSS do Google Notícias (14 dias), tira política, eleições e esporte, e o Gemini ranqueia as melhores | grátis |
 | Roteiro | `pipeline.roteiro` | baixa as matérias (decodifica os links do Google Notícias), monta a ficha de fatos, escreve o diálogo com o protocolo de retenção, ajusta o tamanho, marca os capítulos se o modelo esqueceu, confere as regras no código e revisa contra a ficha com correções pontuais | grátis |
-| Áudio | `pipeline.audio` | Text to Dialogue da ElevenLabs em blocos de até 1.900 caracteres; cada bloco é salvo assim que chega e reaproveitado; normalização em duas passadas (-16 LUFS, pico < -1 dBTP) e AAC com faststart | ~0,44 crédito por caractere (eleven_v3) |
+| Áudio | `pipeline.audio` | Desde 14/12/2026 `MOTOR_TTS=pc`: OmniVoice na GPU do PC do dono, fala por fala (`voz-pc/LEIA-ME.md`), sem custo. Antes: Text to Dialogue da ElevenLabs em blocos de até 1.900 caracteres; cada bloco é salvo assim que chega e reaproveitado; normalização em duas passadas (-16 LUFS, pico < -1 dBTP) e AAC com faststart | ~0,44 crédito por caractere (eleven_v3) |
 | Legenda | `pipeline.legenda` | Whisper local alinha o áudio ao texto do roteiro: WebVTT com `<v Locutor>`, tempos dos capítulos e controle de qualidade | grátis |
 | Episódio | `pipeline.episodio` | Markdown no esquema de `src/content.config.ts`, áudio e VTT com hash no nome, recursos com link conferido (HTTP 200); o áudio vai para o R2 (Worker `worker/audio`) antes do commit e do push | grátis |
 | Bot | `pipeline.bot` | Telegram: sugere pautas (seg, qua e sex às 9h) e conduz as aprovações; só obedece ao chat do dono | grátis |
